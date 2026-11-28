@@ -195,11 +195,6 @@ For held controls, the B200 configuration decodes each visible video window
 directly to avoid spatial tile overhead. Set `inference.video_decode_tiling`
 to `true` to use the native decoder's spatial tiling at the same output resolution.
 
-Set `inference.offload_text_encoder` to `true` to free Gemma's GPU memory during
-generation. It keeps the BF16 weights in host memory between prompts and
-transfers them to CUDA for encoding when a new rollout starts. This adds
-startup time to each rollout.
-
 The `main_video` track advertises a 24-frame buffer so Runtime applies
 backpressure at the model's native chunk boundary. The video track is paced at
 24 FPS alongside the 48 kHz `main_audio` track. Recording combines both tracks

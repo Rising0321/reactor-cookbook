@@ -85,8 +85,6 @@ class EchoWMBackend:
         )
         self._components = PipelineComponents(dtype=self._dtype, device=self._device)
         self._text_encoder = self._ledger.text_encoder()
-        if config.offload_text_encoder:
-            self._text_encoder.cpu()
         self._embeddings_processor = self._ledger.gemma_embeddings_processor()
         self._video_encoder = self._ledger.video_encoder()
         self._x0_model = self._ledger.transformer(
@@ -394,15 +392,7 @@ class EchoWMBackend:
             torch.cuda.empty_cache()
 
     def _encode_prompt(self, prompt: str) -> Any:
-        offload = self._config.offload_text_encoder
-        try:
-            if offload:
-                self._text_encoder.to(self._device)
-            hidden_states, mask = self._text_encoder.encode(prompt)
-        finally:
-            if offload:
-                self._text_encoder.cpu()
-                torch.cuda.empty_cache()
+        hidden_states, mask = self._text_encoder.encode(prompt)
         result = self._embeddings_processor.process_hidden_states(hidden_states, mask)
         if result.audio_encoding is None:
             raise ValueError(

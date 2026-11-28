@@ -1,36 +1,22 @@
 """The native causal rollout RNG is independent of conditioning setup draws."""
 
-import os
-from dataclasses import replace
 from pathlib import Path
 from types import SimpleNamespace
 
 import pytest
 
 
-@pytest.fixture
-def native_backend():
-    pytest.importorskip("torch")
+def test_backend_restarts_native_rollout_generator(monkeypatch):
+    torch = pytest.importorskip("torch")
+    from echo_wm_assets import activate_source, read_config
     from reactor_runtime import get_weights_path
 
-    from echo_wm_assets import activate_source, read_config
-
     config = read_config(Path(__file__).parents[1] / "echo_wm.yaml", get_weights_path())
-    source = os.environ.get("ECHO_WM_SOURCE_PATH")
-    if source:
-        config = replace(config, source_path=Path(source))
     if not config.source_path.exists():
-        pytest.skip("Pinned upstream source is required for the native backend")
+        pytest.skip("Pinned upstream source is required for the native RNG oracle")
     activate_source(config)
     import echo_wm_backend as module
 
-    return module
-
-
-def test_backend_restarts_native_rollout_generator(monkeypatch, native_backend):
-    import torch
-
-    module = native_backend
     backend = module.EchoWMBackend.__new__(module.EchoWMBackend)
     backend._config = SimpleNamespace(
         height=32,
@@ -99,45 +85,3 @@ def test_backend_restarts_native_rollout_generator(monkeypatch, native_backend):
     torch.testing.assert_close(
         backend._buffers.initial_audio, expected.initial_audio, rtol=0, atol=0
     )
-
-
-@pytest.mark.parametrize(
-    "offload, fails", [(False, False), (True, False), (True, True)]
-)
-def test_text_encoder_residency(monkeypatch, native_backend, offload, fails):
-    import torch
-
-    backend = native_backend.EchoWMBackend.__new__(native_backend.EchoWMBackend)
-    backend._config = SimpleNamespace(offload_text_encoder=offload)
-    backend._device = torch.device("cuda")
-    events = []
-
-    def encode(prompt):
-        events.append(("encode", prompt))
-        if fails:
-            raise RuntimeError("encode failed")
-        return "hidden", "mask"
-
-    def process(hidden, mask):
-        events.append(("process", hidden, mask))
-        return SimpleNamespace(audio_encoding="audio")
-
-    backend._text_encoder = SimpleNamespace(
-        to=lambda device: events.append(("to", device.type)),
-        cpu=lambda: events.append(("cpu",)),
-        encode=encode,
-    )
-    backend._embeddings_processor = SimpleNamespace(process_hidden_states=process)
-    monkeypatch.setattr(torch.cuda, "empty_cache", lambda: events.append(("release",)))
-    if fails:
-        with pytest.raises(RuntimeError, match="encode failed"):
-            backend._encode_prompt("a scene")
-    else:
-        assert backend._encode_prompt("a scene").audio_encoding == "audio"
-
-    expected = [("encode", "a scene")]
-    if offload:
-        expected = [("to", "cuda"), *expected, ("cpu",), ("release",)]
-    if not fails:
-        expected.append(("process", "hidden", "mask"))
-    assert events == expected
