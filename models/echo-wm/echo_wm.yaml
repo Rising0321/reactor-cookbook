@@ -35,6 +35,7 @@ inference:
   max_chunks: 512
   video_decode_context_latents: 7
   video_decode_tiling: false
+  offload_text_encoder: false
   # Upstream attention without xformers; flash_attention_4 is faster but not bit-exact.
   attention_backend: pytorch
   attention_benchmark: true

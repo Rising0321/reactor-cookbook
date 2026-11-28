@@ -587,3 +587,4 @@ def test_video_decode_tiling_is_disabled_for_b200() -> None:
     config = read_config(Path(__file__).parents[1] / "echo_wm.yaml")
 
     assert config.video_decode_tiling is False
+    assert config.offload_text_encoder is False

@@ -80,6 +80,7 @@ class EchoWMConfig:
     max_chunks: int
     video_decode_context_latents: int
     video_decode_tiling: bool
+    offload_text_encoder: bool
     attention_backend: str
     attention_benchmark: bool
     warmup_chunks: int
@@ -212,6 +213,10 @@ def read_config(path: Path | None, weights_root: Path | None = None) -> EchoWMCo
         video_decode_tiling=_boolean(
             inference.get("video_decode_tiling", True),
             "inference.video_decode_tiling",
+        ),
+        offload_text_encoder=_boolean(
+            inference.get("offload_text_encoder", False),
+            "inference.offload_text_encoder",
         ),
         attention_backend=attention_backend,
         attention_benchmark=_boolean(
