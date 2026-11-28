@@ -79,7 +79,15 @@ weights/fast/high_noise_model/diffusion_pytorch_model.safetensors
 weights/fast/low_noise_model/diffusion_pytorch_model.safetensors
 ```
 
-Deploy the same folder with `reactor deploy production --weights ./weights`.
+Deploy the same weights through [Reactor Serve](../README.md#deploy-on-reactor-serve):
+
+```sh
+reactor deploy production --gpu NVIDIA_B200x4 --require-regions "$REGION" \
+  --weights ./weights
+```
+
+For a single-B200 deployment, set `world_size: 1` in `worldplay2.yaml` and
+use `--gpu NVIDIA_B200x1`.
 
 **Check:** `find weights -type f -not -path '*/.cache/*' | wc -l` prints `10`, and
 `du -sh --si weights` prints about `82G`.
