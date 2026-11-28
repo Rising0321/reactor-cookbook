@@ -14,23 +14,29 @@ from upstream_backend import InferenceWorkerError, WorldCrafterBackend
 from worldcrafter_assets import Settings
 
 
-def test_single_gpu_loader_resolves_only_the_pinned_upstream_module(monkeypatch):
+@pytest.mark.parametrize("gpu_count", [1, 8])
+def test_worker_resolves_only_the_overlays_for_its_gpu_count(gpu_count, monkeypatch):
     monkeypatch.setattr(sys, "meta_path", list(sys.meta_path))
-    worker._install_single_gpu_loader()
+    worker._install_upstream_overlays(gpu_count)
 
     finder = sys.meta_path[0]
+    spec = finder.find_spec("worldcrafter.inference")
+    assert Path(spec.origin) == worker._PATCHED_UPSTREAM / "inference.py"
     spec = finder.find_spec("worldcrafter.model_loading")
-    assert Path(spec.origin) == worker._PATCHED_LOADER
-    assert finder.find_spec("worldcrafter.inference") is None
+    if gpu_count == 1:
+        assert Path(spec.origin) == worker._PATCHED_UPSTREAM / "model_loading.py"
+    else:
+        assert spec is None
+    assert finder.find_spec("worldcrafter.streaming") is None
 
 
-def test_single_gpu_loader_refuses_a_different_source_revision(tmp_path, monkeypatch):
-    loader = tmp_path / "model_loading.py"
+def test_worker_rejects_an_overlay_with_a_different_source_revision(tmp_path, monkeypatch):
+    loader = tmp_path / "inference.py"
     loader.write_text("# Revision: another-upstream-revision\n")
-    monkeypatch.setattr(worker, "_PATCHED_LOADER", loader)
+    monkeypatch.setattr(worker, "_PATCHED_UPSTREAM", tmp_path)
 
     with pytest.raises(RuntimeError, match="does not match pinned source"):
-        worker._install_single_gpu_loader()
+        worker._install_upstream_overlays(8)
 
 FAKE_WORKER = textwrap.dedent('''
     import argparse, json, os, socket, sys, time

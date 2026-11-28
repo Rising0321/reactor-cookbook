@@ -15,25 +15,29 @@ import traceback
 from worldcrafter_assets import SOURCE_REVISION
 
 WARMUP_PROMPT = "A first-person view of a quiet, softly lit courtyard."
-_UPSTREAM_LOADER = "worldcrafter.model_loading"
-_PATCHED_LOADER = (
-    Path(__file__).resolve().with_name("upstream_patched") / "worldcrafter/model_loading.py"
-)
+_PATCHED_UPSTREAM = Path(__file__).resolve().with_name("upstream_patched") / "worldcrafter"
 
 
-class _SingleGpuLoaderFinder(importlib.abc.MetaPathFinder):
+class _UpstreamOverlayFinder(importlib.abc.MetaPathFinder):
+    def __init__(self, files: dict[str, Path]) -> None:
+        self.files = files
+
     def find_spec(self, fullname, path=None, target=None):
-        if fullname == _UPSTREAM_LOADER:
-            return importlib.util.spec_from_file_location(fullname, _PATCHED_LOADER)
+        file = self.files.get(fullname)
+        if file is not None:
+            return importlib.util.spec_from_file_location(fullname, file)
         return None
 
 
-def _install_single_gpu_loader() -> None:
-    if f"# Revision: {SOURCE_REVISION}" not in _PATCHED_LOADER.read_text().splitlines():
-        raise RuntimeError("WorldCrafter startup loader revision does not match pinned source")
-    if _UPSTREAM_LOADER in sys.modules:
-        raise RuntimeError("WorldCrafter loading module was imported before its startup overlay")
-    sys.meta_path.insert(0, _SingleGpuLoaderFinder())
+def _install_upstream_overlays(gpu_count: int) -> None:
+    modules = ("inference", "model_loading") if gpu_count == 1 else ("inference",)
+    files = {f"worldcrafter.{name}": _PATCHED_UPSTREAM / f"{name}.py" for name in modules}
+    for module, file in files.items():
+        if f"# Revision: {SOURCE_REVISION}" not in file.read_text().splitlines():
+            raise RuntimeError(f"{module} overlay revision does not match pinned source")
+        if module in sys.modules:
+            raise RuntimeError(f"{module} was imported before its startup overlay")
+    sys.meta_path.insert(0, _UpstreamOverlayFinder(files))
 
 
 def main():
@@ -49,6 +53,7 @@ def main():
     size = int(os.environ.get("WORLD_SIZE", "1"))
     if size not in (1, 8):
         raise ValueError("Expected one or eight inference ranks")
+    _install_upstream_overlays(size)
     if size == 8:
         visible = os.environ.get("CUDA_VISIBLE_DEVICES", "0,1,2,3,4,5,6,7").split(",")
         if len(visible) != 8:
@@ -68,7 +73,6 @@ def main():
         from demo.multigpu.serving import ContextParallelEngine
         engine = ContextParallelEngine()
     else:
-        _install_single_gpu_loader()
         from demo.engine import WorldCrafterEngine
         engine = WorldCrafterEngine()
     world_id = None
