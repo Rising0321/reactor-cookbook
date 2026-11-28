@@ -43,6 +43,9 @@ build:
     TORCH_CUDA_ARCH_LIST: "10.0a"
     MAX_JOBS: "32"
   runtime_env:
+    # PyTorch DCP converts checkpoint slices on the CPU during loading.
+    OMP_NUM_THREADS: "4"
+    MKL_NUM_THREADS: "4"
     HF_HUB_OFFLINE: "1"
     NVTE_FUSED_ATTN: "0"
     NVTE_FLASH_ATTN: "1"
