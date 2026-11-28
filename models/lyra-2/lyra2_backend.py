@@ -30,7 +30,10 @@ class Lyra2Backend:
         os.environ["LYRA_GUI_PROMPT"] = config["default_prompt"]
         # A manual Reactor prompt is always supplied, so the GUI's optional Qwen
         # dynamic captioner must not reserve memory or download unrelated weights.
-        import gui.api.lyra_persistent as persistent
+        from lyra2_dcp import patched_model_loader
+
+        with patched_model_loader(source):
+            import gui.api.lyra_persistent as persistent
 
         class _UnusedCaptioner:
             def __init__(self, *args, **kwargs):

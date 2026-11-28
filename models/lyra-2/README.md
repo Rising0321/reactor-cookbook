@@ -57,6 +57,11 @@ stops startup with the command that fixes it. Generated outputs and caches go
 to `~/.cache/lyra-2`. The service creates the `checkpoints` symlink in the
 image's source directory, not in the weights folder.
 
+During startup, allow about 2 GiB of writable temporary space for the largest
+checkpoint shard. The loader reads one shard at a time into local scratch
+before PyTorch restores its tensors. Each scratch file is closed when that
+shard finishes loading.
+
 The default endpoint is `http://localhost:8080`. Select another endpoint port
 with `--port`. Connect after the service is available; rebuild after code or
 dependency changes.
