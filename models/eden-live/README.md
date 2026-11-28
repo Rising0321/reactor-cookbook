@@ -56,8 +56,10 @@ reactor status production
 When the instance reports `ready`, open the
 [Reactor Sandbox](https://reactor-sandbox.vercel.app/) and connect to
 `your-org/eden-live` on Production. Call `select_game` with `game: freeze`, then
-`start` with a seed. Both `main_video` and `draft_video` should play. Set
-`yaw` in `set_look` to turn, then return it to zero.
+set the `start` seed to a value such as 7. Wait for a state message with
+`started: true` and `chunks` greater than zero to confirm the two video tracks
+are playing generated frames. Set `yaw` in `set_look` to turn, then return it to
+zero.
 
 ### Run locally
 

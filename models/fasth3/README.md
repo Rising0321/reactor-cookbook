@@ -79,11 +79,12 @@ for supported manifest fields.
 The weights are the pinned Hugging Face snapshot
 `hf://FastVideo/FastVideo-FastH3-4-step-Preview-v1-VSA-DataFree@5ea076f35b84da4c3c82217112fa733d8eea2ae1`,
 about 148 GB (`runtime.weights_path` in `reactor.yaml`). `reactor run`
-downloads it on the host and mounts it. To deploy, select the same weight set;
-Reactor fetches it onto the GPU nodes before the container starts:
+downloads it on the host and mounts it. Deploy your
+[Serve project](../README.md#deploy-on-reactor-serve) in a region with eight B200
+GPUs. Reactor fetches the same weight set before starting the container.
 
 ```sh
-reactor deploy production \
+reactor deploy production --desired 1 --gpu NVIDIA_B200x8 --require-regions "$REGION" \
   --weights hf://FastVideo/FastVideo-FastH3-4-step-Preview-v1-VSA-DataFree@5ea076f35b84da4c3c82217112fa733d8eea2ae1
 ```
 

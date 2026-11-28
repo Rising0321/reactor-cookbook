@@ -17,7 +17,7 @@ Select a supported GPU and a region where your account has capacity.
 
 ```sh
 export REACTOR_PROJECTS_ENABLED=1
-reactor deploy production --gpu NVIDIA_B200x1 --require-regions "$REGION" \
+reactor deploy production --desired 1 --gpu NVIDIA_B200x1 --require-regions "$REGION" \
   --weights "$WEIGHTS"
 ```
 
