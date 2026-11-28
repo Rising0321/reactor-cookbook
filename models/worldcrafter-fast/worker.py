@@ -1,5 +1,7 @@
 """Python 3.11 inference worker; rank zero serves bounded local RPC requests."""
 import argparse
+import importlib.abc
+import importlib.util
 import io
 import json
 import os
@@ -10,7 +12,28 @@ import threading
 import time
 import traceback
 
+from worldcrafter_assets import SOURCE_REVISION
+
 WARMUP_PROMPT = "A first-person view of a quiet, softly lit courtyard."
+_UPSTREAM_LOADER = "worldcrafter.model_loading"
+_PATCHED_LOADER = (
+    Path(__file__).resolve().with_name("upstream_patched") / "worldcrafter/model_loading.py"
+)
+
+
+class _SingleGpuLoaderFinder(importlib.abc.MetaPathFinder):
+    def find_spec(self, fullname, path=None, target=None):
+        if fullname == _UPSTREAM_LOADER:
+            return importlib.util.spec_from_file_location(fullname, _PATCHED_LOADER)
+        return None
+
+
+def _install_single_gpu_loader() -> None:
+    if f"# Revision: {SOURCE_REVISION}" not in _PATCHED_LOADER.read_text().splitlines():
+        raise RuntimeError("WorldCrafter startup loader revision does not match pinned source")
+    if _UPSTREAM_LOADER in sys.modules:
+        raise RuntimeError("WorldCrafter loading module was imported before its startup overlay")
+    sys.meta_path.insert(0, _SingleGpuLoaderFinder())
 
 
 def main():
@@ -45,6 +68,7 @@ def main():
         from demo.multigpu.serving import ContextParallelEngine
         engine = ContextParallelEngine()
     else:
+        _install_single_gpu_loader()
         from demo.engine import WorldCrafterEngine
         engine = WorldCrafterEngine()
     world_id = None

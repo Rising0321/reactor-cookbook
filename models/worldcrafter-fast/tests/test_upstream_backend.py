@@ -9,8 +9,28 @@ from pathlib import Path
 import pytest
 
 import upstream_backend
+import worker
 from upstream_backend import InferenceWorkerError, WorldCrafterBackend
 from worldcrafter_assets import Settings
+
+
+def test_single_gpu_loader_resolves_only_the_pinned_upstream_module(monkeypatch):
+    monkeypatch.setattr(sys, "meta_path", list(sys.meta_path))
+    worker._install_single_gpu_loader()
+
+    finder = sys.meta_path[0]
+    spec = finder.find_spec("worldcrafter.model_loading")
+    assert Path(spec.origin) == worker._PATCHED_LOADER
+    assert finder.find_spec("worldcrafter.inference") is None
+
+
+def test_single_gpu_loader_refuses_a_different_source_revision(tmp_path, monkeypatch):
+    loader = tmp_path / "model_loading.py"
+    loader.write_text("# Revision: another-upstream-revision\n")
+    monkeypatch.setattr(worker, "_PATCHED_LOADER", loader)
+
+    with pytest.raises(RuntimeError, match="does not match pinned source"):
+        worker._install_single_gpu_loader()
 
 FAKE_WORKER = textwrap.dedent('''
     import argparse, json, os, socket, sys, time

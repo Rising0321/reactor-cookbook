@@ -71,8 +71,11 @@ a worker that fails during reset.
 
 Eight GPUs are the default. For a single-GPU smoke test set
 `-e WORLDCRAFTER_GPUS=1` on `reactor run`. Supported counts are
-one and eight. Compilation defaults on; `WORLDCRAFTER_COMPILE=0` disables it
-for diagnosis. `/health` must report `state: available` before connecting.
+one and eight. The single-GPU worker loads both BF16 transformer branches
+directly onto the GPU to reduce host memory during startup. The same weights
+and lossless branch packing are used. Compilation defaults on.
+Set `WORLDCRAFTER_COMPILE=0` for diagnosis. `/health` must report
+`state: available` before connecting.
 Caches and scratch use `/local-ssd`; provide a writable local disk there.
 
 ### Deploy on Reactor Serve
