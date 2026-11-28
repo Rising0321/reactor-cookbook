@@ -192,8 +192,9 @@ load. The default single turn initializes the first-chunk path without adding a
 long multi-chunk startup. `inference.profile_cuda` controls per-stage CUDA
 timings, and `inference.attention_benchmark` controls the startup backend check.
 For held controls, the B200 configuration decodes each visible video window
-directly to avoid spatial tile overhead. Set `inference.video_decode_tiling` to `true` when serving
-on a GPU that cannot hold the full VAE decode.
+directly to avoid spatial tile overhead. On smaller GPUs such as the 96 GB RTX
+PRO 6000, set `inference.video_decode_tiling` to `true` in `echo_wm.yaml` before
+deploying. The tiling path uses the native decoder at the same output resolution.
 
 The `main_video` track advertises a 24-frame buffer so Runtime applies
 backpressure at the model's native chunk boundary. The video track is paced at
