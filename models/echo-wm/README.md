@@ -194,6 +194,8 @@ timings, and `inference.attention_benchmark` controls the startup backend check.
 For held controls, the B200 configuration decodes each visible video window
 directly to avoid spatial tile overhead. Set `inference.video_decode_tiling`
 to `true` to use the native decoder's spatial tiling at the same output resolution.
+The Serve smoke test on one RTX PRO 6000 used `inference.width: 832` and
+`inference.height: 448` with untiled video decoding.
 
 The `main_video` track advertises a 24-frame buffer so Runtime applies
 backpressure at the model's native chunk boundary. The video track is paced at
