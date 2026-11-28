@@ -91,6 +91,9 @@ reactor deploy production --gpu NVIDIA_H200x8 --require-regions "$REGION" \
   --weights hf://TencentARC/WorldCrafter-Fast@51320c3eb58a6313ccd6021a1da6d723d53e1a58
 ```
 
+For a prepared copy of the pinned snapshot, use `--weights ./weights` to upload
+and mount a Serve weight set.
+
 For the single-GPU profile, request one compatible GPU with enough memory and
 add `--var WORLDCRAFTER_GPUS=1` to the deploy command. When
 `reactor status production` reports a ready instance, connect to
