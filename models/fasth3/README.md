@@ -119,6 +119,9 @@ set +a
 
 The key is read from `OPENROUTER_API_KEY`. Deployments may alternatively mount
 it at the `story_writer.api_key_file` path configured in `fasth3.yaml`.
+Set `story_writer.enabled` and `live_chat.enabled` to `false` to serve manual
+prompts without an OpenRouter key. A deployment with a key can enable automatic
+continuation for a session using `set_auto_story`.
 
 Automatic continuation is configured under `story_writer`:
 
