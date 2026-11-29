@@ -77,6 +77,17 @@ reactor deploy production --desired 1 --gpu NVIDIA_B200x4 --require-regions "$RE
   --weights ./weights
 ```
 
+For a short Sandbox test on four RTX PRO 6000 GPUs, keep the text encoder sharded
+in GPU memory to reduce host memory during checkpoint loading.
+
+```sh
+reactor deploy staging --desired 1 --gpu NVIDIA_RTX6000_PROx4 --require-regions "$REGION" \
+  --weights ./weights --var STREAMRENDER_TEXT_ENCODER_CPU_OFFLOAD=0
+```
+
+The native FSDP layout and tensor dtypes are preserved. The text encoder adds
+about 12.3 GiB of resident weights per GPU in this configuration.
+
 ## Prepare the optional official examples
 
 Use a Sana checkout at revision `9f0af774e7be7a82cb429de7428e678e8157c750`.
